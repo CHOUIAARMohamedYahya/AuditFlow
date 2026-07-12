@@ -1,0 +1,97 @@
+{% extends 'audit/base.html' %}
+{% block title %}Détail Rapport{% endblock %}
+{% block page_title %}Détail du rapport{% endblock %}
+{% block content %}
+<div class="panel-lg reveal-card">
+    <div class="flex flex-col gap-6 border-b border-slate-100 pb-7 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <span class="badge-soft">Rapport d'audit</span>
+            <h2 class="mt-4 text-4xl font-black tracking-[-.04em] text-slate-950">{{ rapport.audit.titre }}</h2>
+            <p class="muted mt-2">{{ rapport.audit.get_type_audit_display }} • {{ rapport.audit.date_audit }}</p>
+        </div>
+
+        <div class="flex flex-col items-center gap-4">
+            <div class="score-orb">
+                <div>
+                    <strong>{{ rapport.checklist_score }}%</strong>
+                    <span>Score</span>
+                </div>
+            </div>
+
+            {% if rapport.auteur == user %}
+                <a href="{% url 'rapport_update' rapport.pk %}" class="btn-primary">
+                    Modifier le rapport
+                </a>
+            {% endif %}
+
+            <a href="{% url 'rapport_pdf' rapport.pk %}" class="btn-primary">
+                Télécharger PDF
+            </a>
+        </div>
+    </div>
+
+    <div class="mt-6 grid gap-4 md:grid-cols-4">
+        <div class="meta-box">
+            <strong>Rédigé par</strong>
+            <span>{{ rapport.auteur.get_full_name|default:rapport.auteur.username }}</span>
+        </div>
+
+        <div class="meta-box">
+            <strong>Client</strong>
+            <span>
+                {% if rapport.audit.client %}
+                    {{ rapport.audit.client.get_full_name|default:rapport.audit.client.username }}
+                {% else %}
+                    Non affecté
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="meta-box">
+            <strong>Date</strong>
+            <span>{{ rapport.date_creation|date:"d/m/Y H:i" }}</span>
+        </div>
+    </div>
+
+    <div class="mt-6 rounded-[28px] border border-slate-100 bg-slate-50/80 p-6">
+        <span class="section-label">Résumé</span>
+        <h3 class="mt-2 text-2xl font-black tracking-tight">Observations et recommandations</h3>
+        <div class="prose-content mt-4">{{ rapport.contenu|linebreaks }}</div>
+    </div>
+
+    <div class="mt-6 rounded-[28px] border border-slate-100 bg-white p-6">
+        <div class="panel-head">
+            <div>
+                <span class="section-label">Contrôle détaillé</span>
+                <h3>Checklist associée</h3>
+            </div>
+            <span class="badge-soft">{{ rapport.audit.get_type_audit_display }}</span>
+        </div>
+
+        <div class="space-y-3">
+            {% for reponse in rapport.checklist_reponses.all %}
+                <div class="check-result {% if reponse.statut == 'CONFORME' %}ok{% elif reponse.statut == 'NON_CONFORME' %}ko{% else %}warn{% endif %}">
+                    <div>
+                        <strong>{{ reponse.item.ordre }}. {{ reponse.item.texte }}</strong>
+                        {% if reponse.remarque %}
+                            <small>{{ reponse.remarque }}</small>
+                        {% endif %}
+                    </div>
+
+                    <span>
+                        {% if reponse.statut == 'CONFORME' %}
+                            Conforme
+                        {% elif reponse.statut == 'NON_CONFORME' %}
+                            Non conforme
+                        {% else %}
+                            Abordable
+                        {% endif %}
+                    </span>
+                </div>
+            {% empty %}
+                <p class="empty-state">Aucune checklist enregistrée pour ce rapport.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
